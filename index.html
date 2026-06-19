@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>EES Tracker & PWA Coach</title>
+  
+  <!-- Tailwind CSS & Lucide Icons CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Base Tailwind Configuration -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fefbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            },
+            neutral: {
+              850: '#1e293b',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Premium visual touches for native feel */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    /* Pulse Animations for interactive states */
+    @keyframes subtle-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .85; transform: scale(1.02); }
+    }
+    .pwa-pulse {
+      animation: subtle-pulse 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-slate-900 pb-safe">
+
+  <!-- Dynamic Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="bg-brand-500 text-slate-950 p-2 rounded-xl shadow-lg shadow-brand-500/20">
+        <i data-lucide="dumbbell" class="w-6 h-6 stroke-[2.5]"></i>
+      </div>
+      <div>
+        <h1 class="font-black text-lg tracking-tight flex items-center gap-1.5">
+          EES <span class="text-brand-500">MINIMALIST</span>
+        </h1>
+        <p class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">Dan John 40-Day Protocol</p>
+      </div>
+    </div>
+
+    <!-- Right Side Actions: Reset & PWA Install Button -->
+    <div class="flex items-center gap-2">
+      <!-- PWA Status Trigger -->
+      <button id="pwa-install-btn" onclick="togglePwaModal(true)" class="pwa-pulse bg-slate-800 hover:bg-slate-700 text-brand-500 border border-brand-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Install App</span>
+      </button>
+
+      <!-- Standalone Mode Indicator (Hidden by default, shown via standalone CSS detection) -->
+      <div id="pwa-badge" class="hidden bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-lg text-xs font-semibold items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+        <span>Mobile App Mode</span>
+      </div>
+
+      <!-- Settings / Reset Trigger -->
+      <button onclick="toggleResetModal(true)" class="bg-slate-800 hover:bg-red-950 hover:text-red-400 text-slate-400 p-2 rounded-lg transition-colors" title="Reset Program Data">
+        <i data-lucide="rotate-ccw" class="w-4.5 h-4.5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Grid Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- LEFT SIDE: Configurations & Dynamic Plate Visualizer (5 Cols) -->
+    <section class="lg:col-span-5 flex flex-col gap-6">
+      
+      <!-- 1RM Configuration Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-md font-bold tracking-tight text-slate-200 flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-5 h-5 text-brand-500"></i>
+            Personal 1RM Baseline
+          </h2>
+          <span class="text-xs font-semibold bg-brand-500/10 text-brand-500 px-2 py-1 rounded-md">45lb Barbell</span>
+        </div>
+
+        <!-- 1RM Inputs Stack -->
+        <div class="space-y-4" id="rm-inputs-container">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Auto-Progression Switcher -->
+        <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between">
+          <div class="flex flex-col gap-0.5">
+            <span class="text-xs font-semibold text-slate-300">Block Auto-Progression</span>
+            <span class="text-[10px] text-slate-500">+2.5% load every 10 workouts</span>
+          </div>
+          <button id="progression-toggle" onclick="toggleProgression()" class="w-12 h-6 bg-brand-500 rounded-full p-1 transition-all duration-300 focus:outline-none flex items-center justify-end">
+            <div class="w-4 h-4 bg-slate-950 rounded-full transition-all"></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Plate Loading Visualizer Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-md font-bold tracking-tight text-slate-200 flex items-center gap-2">
+            <i data-lucide="layers" class="w-5 h-5 text-brand-500"></i>
+            Interactive Plate Loader
+          </h2>
+          <span class="text-[11px] text-slate-400 font-mono" id="plate-target-label">No target selected</span>
+        </div>
+
+        <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+          Select any lift weight in your schedule below to view immediate sleeve distributions.
+        </p>
+
+        <!-- Visual Barbell Sleeve representation -->
+        <div class="bg-slate-950 rounded-xl p-4 flex flex-col justify-center items-center flex-1 min-h-[140px] border border-slate-800 relative overflow-hidden">
+          
+          <div class="flex items-center justify-center w-full relative z-10 py-6">
+            <!-- Left Side Barbell Collar / Stop -->
+            <div class="w-4 h-12 bg-slate-700 rounded-l border-y border-l border-slate-600 shadow-lg"></div>
+            <!-- Barbell Sleeve (Where plates go) -->
+            <div id="bar-sleeve" class="h-6 bg-slate-500 border-y border-slate-400 relative flex items-center justify-start pl-1 gap-[2px] transition-all" style="width: 220px; box-shadow: inset 0 2px 4px rgba(255,255,255,0.2);">
+              <!-- Plates will be dynamically drawn inside here -->
+            </div>
+            <!-- Barbell Tip -->
+            <div class="w-3 h-4 bg-slate-400 border border-slate-300 rounded-r"></div>
+          </div>
+
+          <!-- Color Key legend for quick plate scanning -->
+          <div class="flex flex-wrap gap-2 justify-center mt-3 text-[10px] font-mono text-slate-400 border-t border-slate-900 pt-3 w-full">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-red-600"></span>45lb</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-blue-600"></span>35lb</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-yellow-600"></span>25lb</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-green-600"></span>10lb</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-slate-400"></span>5lb</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-slate-300"></span>2.5lb</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDE: Cycle Navigator & Tracker (7 Cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-6">
+      
+      <!-- Day Selector & Flow Controls -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Workout Cycle Tracker</span>
+          <span class="text-xs text-brand-500 font-mono font-bold" id="completed-fraction">Day 1 of 40</span>
+        </div>
+
+        <!-- 40 Day Selector Slider / Direct Input -->
+        <div class="flex items-center gap-4">
+          <button onclick="navigateDay(-1)" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 p-2.5 rounded-xl transition-all">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          
+          <div class="flex-1">
+            <input type="range" id="day-range" min="1" max="40" value="1" oninput="onDaySliderChange(this.value)" class="w-full accent-brand-500 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+          </div>
+
+          <button onclick="navigateDay(1)" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 p-2.5 rounded-xl transition-all">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Quick Info Banner for Blocks -->
+        <div class="mt-3 bg-slate-950 rounded-xl p-3 flex items-center justify-between border border-slate-800">
+          <div class="flex items-center gap-2">
+            <i data-lucide="package" class="w-4 h-4 text-brand-500"></i>
+            <span class="text-xs text-slate-300 font-semibold" id="block-label">Block 1 of 4 (Base Load)</span>
+          </div>
+          <span class="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-400 font-mono" id="block-desc">Days 1 - 10</span>
+        </div>
+      </div>
+
+      <!-- Today's Routine Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex-1 flex flex-col justify-between">
+        <div>
+          <!-- Title & Schema details -->
+          <div class="flex items-center justify-between border-b border-slate-850 pb-4 mb-4">
+            <div>
+              <h3 class="text-lg font-black tracking-tight" id="today-title">Workout Day 1</h3>
+              <p class="text-xs text-slate-400 mt-0.5" id="today-scheme">Set Strategy: 2 Sets x 5 Reps (Standard Moderate Practice)</p>
+            </div>
+            <!-- Built-in audio recovery timer display -->
+            <div class="flex items-center gap-2">
+              <button onclick="triggerSoundBeep()" class="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-400" title="Test System Audio Hook">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Active Lift Checklist -->
+          <div class="space-y-3" id="lift-checklist">
+            <!-- Active Checklist injected dynamically -->
+          </div>
+        </div>
+
+        <!-- Recovery Rest Timer integration -->
+        <div class="mt-6 pt-4 border-t border-slate-850">
+          <div class="bg-slate-950 rounded-xl p-4 border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="bg-brand-500/10 text-brand-500 p-2.5 rounded-lg">
+                <i data-lucide="timer" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="text-xs font-bold block text-slate-200">Rest Timer & Reset Recovery</span>
+                <span class="text-[10px] text-slate-400">Acoustic end-signals automatically play</span>
+              </div>
+            </div>
+
+            <!-- Active Countdown Trigger controls -->
+            <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+              <span id="timer-display" class="font-mono text-xl font-black text-brand-500 bg-slate-900 border border-slate-800 px-3 py-1 rounded-lg">00:00</span>
+              <div class="flex gap-1.5">
+                <button onclick="startTimer(60)" class="bg-slate-850 hover:bg-slate-850/50 hover:text-brand-500 border border-slate-800 text-slate-300 font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg">60s</button>
+                <button onclick="startTimer(120)" class="bg-slate-850 hover:bg-slate-850/50 hover:text-brand-500 border border-slate-800 text-slate-300 font-mono text-xs font-bold px-2.5 py-1.5 rounded-lg">2m</button>
+                <button id="timer-control-btn" onclick="stopTimer()" class="hidden bg-red-950 hover:bg-red-900 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-xs"><i data-lucide="square" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PWA INSTALL MODAL & STATUS WINDOW -->
+  <div id="pwa-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 max-w-md w-full rounded-2xl overflow-hidden shadow-2xl relative">
+      <div class="bg-gradient-to-r from-brand-600 to-amber-700 p-5 relative">
+        <button onclick="togglePwaModal(false)" class="absolute top-4 right-4 bg-black/20 hover:bg-black/40 text-white p-1 rounded-full">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+        <div class="flex items-center gap-3">
+          <div class="bg-white/10 p-2.5 rounded-xl">
+            <i data-lucide="smartphone" class="w-8 h-8 text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-black tracking-tight text-white">Install Barbell EES App</h3>
+            <p class="text-xs text-white/80">Install as a native application for offline home gym tracking</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- iOS Safari Instructions -->
+        <div class="bg-slate-950 rounded-xl p-4 border border-slate-800">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-xs font-bold px-2 py-0.5 bg-slate-800 text-brand-500 rounded">Apple / iOS</span>
+            <span class="text-xs text-slate-400">Safari Browser</span>
+          </div>
+          <ol class="text-xs space-y-2 text-slate-300 list-decimal pl-4">
+            <li>Tap the <span class="font-bold text-slate-100 flex inline-flex items-center gap-1 bg-slate-900 px-1 py-0.5 rounded"><i data-lucide="share" class="w-3.5 h-3.5 inline"></i> Share</span> button in Safari.</li>
+            <li>Scroll down and select <span class="font-bold text-slate-100">Add to Home Screen</span>.</li>
+            <li>Launch directly from your mobile screen anytime.</li>
+          </ol>
+        </div>
+
+        <!-- Android Chrome Instructions -->
+        <div class="bg-slate-950 rounded-xl p-4 border border-slate-800">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-xs font-bold px-2 py-0.5 bg-slate-800 text-brand-500 rounded">Android</span>
+            <span class="text-xs text-slate-400">Chrome Browser</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Click the <span class="font-bold text-brand-500">Install App</span> header button, or tap the <span class="font-bold text-slate-100"><i data-lucide="more-vertical" class="w-3.5 h-3.5 inline"></i> Menu</span> in Chrome and select <span class="font-bold text-slate-100">Install app</span>.
+          </p>
+        </div>
+
+        <button onclick="togglePwaModal(false)" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 py-3 rounded-xl font-bold text-xs transition-colors">
+          Got It, Back to Lifting
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRILL-DOWN FORM GUIDES MODAL -->
+  <div id="form-guide-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 max-w-lg w-full rounded-2xl overflow-hidden shadow-2xl relative">
+      <!-- Modal Header -->
+      <div class="border-b border-slate-800 p-5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="book-open" class="w-5 h-5 text-brand-500"></i>
+          <h3 class="text-md font-bold tracking-tight text-slate-200" id="guide-modal-title">Overhead Press Mechanics</h3>
+        </div>
+        <button onclick="toggleFormModal(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-400 p-1.5 rounded-full transition-colors">
+          <i data-lucide="x" class="w-4.5 h-4.5"></i>
+        </button>
+      </div>
+
+      <!-- Scrollable Infographics & Dynamic Form Body -->
+      <div class="p-5 overflow-y-auto max-h-[75vh] space-y-5 custom-scrollbar" id="guide-modal-body">
+        <!-- Populated on click dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- DOUBLE-TAP RESET WARNING MODAL (Avoids Browser Alert Blocks) -->
+  <div id="reset-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 max-w-sm w-full rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3 text-red-500">
+        <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+        <h3 class="text-md font-black">Reset Lift Cycle Progress?</h3>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        This action will clear your local logs, resets your 1RM configuration baselines, and returns you to Workout Day 1. There is no undo.
+      </p>
+      <div class="grid grid-cols-2 gap-3 mt-4">
+        <button onclick="toggleResetModal(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-lg font-semibold text-xs">Cancel</button>
+        <button onclick="handleHardReset()" class="bg-red-950 hover:bg-red-900 text-red-200 py-2.5 rounded-lg font-bold text-xs">Yes, Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT APP STATE & LOGIC -->
+  <script>
+    // System & Exercise State Configuration
+    const EXERCISES_CONFIG = {
+      ohp: {
+        name: "Overhead Press",
+        default1RM: 135,
+        targetWeight: 135,
+        youtube: "https://www.youtube.com/watch?v=QAQ64hKIsAM",
+        svgPath: `
+          <g stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none">
+            <!-- Floor platform -->
+            <line x1="10" y1="130" x2="130" y2="130" stroke="#334155" />
+            <!-- Standing torso -->
+            <line x1="70" y1="130" x2="70" y2="70" />
+            <!-- Head -->
+            <circle cx="70" cy="55" r="8" />
+            <!-- Bar vertical trajectory path -->
+            <line x1="78" y1="110" x2="78" y2="40" stroke="#f59e0b" stroke-dasharray="2 2" stroke-width="1" />
+            <!-- Arm representation Overhead -->
+            <line x1="70" y1="70" x2="78" y2="42" />
+            <line x1="78" y1="42" x2="82" y2="38" />
+            <!-- Barbell shaft overhead -->
+            <line x1="55" y1="38" x2="105" y2="38" stroke="#ef4444" stroke-width="3" />
+            <!-- Highlighting vectors -->
+            <path d="M70 110 L78 110" stroke="#10b981" stroke-width="1.5" />
+          </g>
+        `,
+        cues: [
+          "Keep quads and glutes locked tight before press off the collarbone.",
+          "Push head through the window as the barbell passes your forehead.",
+          "Avoid excessive lumbar extension; brace abdominal wall hard.",
+          "Keep elbows rotated forward under the barbell during start-setup."
+        ]
+      },
+      row: {
+        name: "Barbell Row",
+        default1RM: 165,
+        targetWeight: 165,
+        youtube: "https://www.youtube.com/watch?v=RQU8wL61_G0",
+        svgPath: `
+          <g stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none">
+            <line x1="10" y1="130" x2="130" y2="130" stroke="#334155" />
+            <!-- Hips / Torso bent at 45 degrees -->
+            <line x1="50" y1="130" x2="60" y2="100" /> <!-- Legs -->
+            <line x1="60" y1="100" x2="100" y2="90" /> <!-- Torso -->
+            <circle cx="106" cy="85" r="8" /> <!-- Head -->
+            <!-- Pull angle arms -->
+            <line x1="90" y1="92" x2="85" y2="110" />
+            <!-- Barbell shaft pulling up -->
+            <line x1="85" y1="95" x2="85" y2="125" stroke="#ef4444" stroke-width="3" />
+            <!-- Force pull direction arrow -->
+            <line x1="85" y1="115" x2="85" y2="93" stroke="#f59e0b" stroke-width="2" />
+          </g>
+        `,
+        cues: [
+          "Set hips backward like a deadlift setup prior to row pull initialization.",
+          "Keep flat neutral spine alignment from hip crest to top of head.",
+          "Pull the bar directly to your upper waist/lower ribs.",
+          "Do not use lumbar momentum to snap load upward."
+        ]
+      },
+      deadlift: {
+        name: "Deadlift",
+        default1RM: 315,
+        targetWeight: 315,
+        youtube: "https://www.youtube.com/watch?v=wYREQvV050c",
+        svgPath: `
+          <g stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none">
+            <line x1="10" y1="130" x2="130" y2="130" stroke="#334155" />
+            <!-- Pull Setup Mechanics -->
+            <line x1="50" y1="130" x2="52" y2="105" /> <!-- Shins vertically flat -->
+            <line x1="52" y1="105" x2="85" y2="95" /> <!-- Hips flat spine hinge -->
+            <circle cx="91" cy="90" r="8" /> <!-- Head alignment -->
+            <!-- Straight vertical arm paths -->
+            <line x1="82" y1="98" x2="82" y2="120" />
+            <!-- Barbell resting in path line -->
+            <circle cx="82" cy="120" r="6" fill="#ef4444" />
+            <line x1="55" y1="120" x2="105" y2="120" stroke="#ef4444" stroke-width="3" />
+          </g>
+        `,
+        cues: [
+          "Build absolute core tension by taking a huge diaphragmatic breath.",
+          "Pull slack out of the barbell until the plates click against shaft.",
+          "Push the floor away through mid-foot rather than pulling with back.",
+          "Keep bar paths strictly locked flush against shin surfaces."
+        ]
+      },
+      squat: {
+        name: "Front Squat",
+        default1RM: 185,
+        targetWeight: 185,
+        youtube: "https://www.youtube.com/watch?v=Vf86-Xv9Yg4",
+        svgPath: `
+          <g stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none">
+            <line x1="10" y1="130" x2="130" y2="130" stroke="#334155" />
+            <!-- Torso Squat position below parallel -->
+            <line x1="50" y1="130" x2="75" y2="115" /> <!-- Femur horizontal depth -->
+            <line x1="75" y1="115" x2="70" y2="80" /> <!-- Vertical spine -->
+            <circle cx="70" cy="70" r="8" /> <!-- Head alignment -->
+            <!-- Front Rack High elbows representation -->
+            <line x1="70" y1="85" x2="85" y2="80" />
+            <line x1="85" y1="80" x2="78" y2="82" />
+            <!-- Barbell cradled in rack slot -->
+            <line x1="55" y1="82" x2="105" y2="82" stroke="#ef4444" stroke-width="3" />
+          </g>
+        `,
+        cues: [
+          "Maintain active high elbow presentation pointing straight forward.",
+          "Sit down between hips rather than setting glutes excessively back.",
+          "Keep chest proudly elevated to prevent folding trunk layout.",
+          "Brace abdominal wall aggressively to secure torso integrity."
+        ]
+      },
+      carry: {
+        name: "Farmer's Walk",
+        default1RM: 225,
+        targetWeight: 225,
+        youtube: "https://www.youtube.com/watch?v=Fk72Fv8pbyw",
+        svgPath: `
+          <g stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none">
+            <line x1="10" y1="130" x2="130" y2="130" stroke="#334155" />
+            <!-- High standing alignment -->
+            <line x1="65" y1="130" x2="65" y2="65" />
+            <circle cx="65" cy="53" r="8" />
+            <!-- Arms hanging loaded -->
+            <line x1="65" y1="75" x2="65" y2="105" />
+            <!-- Kettlebells/Handles drawn at waist -->
+            <rect x="58" y="105" width="14" height="8" fill="#ef4444" rx="2" />
+            <path d="M61 105 V98 H69 V105" stroke="currentColor" stroke-width="1.5" />
+          </g>
+        `,
+        cues: [
+          "Take short, rapid, and deliberate steps to prevent excessive sway.",
+          "Keep shoulders pinned down and backward; avoid thoracic rounding.",
+          "Brace grips maximally to avoid bar drifting off vertical balance.",
+          "Keep gaze fixed forward on horizon level targets."
+        ]
+      }
+    };
+
+    // Application Global State variables
+    let appState = {
+      user1RM: { ohp: 135, row: 165, deadlift: 315, squat: 185, carry: 225 },
+      activeDay: 1,
+      checklistLogs: {}, // Stores completion map per workout day: { "day-5": { "ohp": true, "row": false } }
+      autoProgressionEnabled: true
+    };
+
+    // Dynamic Manifest Generation inside Single-File execution (for absolute standalone installability)
+    function setupPWAManifest() {
+      const manifest = {
+        name: "Even Easier Strength Tracker",
+        short_name: "EES Tracker",
+        description: "Minimalist 40-Day Barbell Strength Calculator & Interactive Progress Tracker",
+        start_url: window.location.href,
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#f59e0b",
+        icons: [
+          {
+            src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='%23f59e0b'><path d='M448 224H64c-17.67 0-32 14.33-32 32s14.33 32 32 32h384c17.67 0 32-14.33 32-32s-14.33-32-32-32zm32-64c0-17.67-14.33-32-32-32s-32 14.33-32 32v12.3c0 5.4-4.4 9.7-9.8 9.7H105.8c-5.4 0-9.8-4.3-9.8-9.7V160c0-17.67-14.33-32-32-32s-32 14.33-32 32v192c0 17.67 14.33 32 32 32s32-14.33 32-32v-12.3c0-5.4 4.4-9.7 9.8-9.7h298.4c5.4 0 9.8 4.3 9.8 9.7V352c0 17.67 14.33 32 32 32s32-14.33 32-32V160z'/></svg>",
+            sizes: "512x512",
+            type: "image/svg+xml",
+            purpose: "any maskable"
+          }
+        ]
+      };
+
+      const manifestStr = JSON.stringify(manifest);
+      const manifestBase64 = btoa(unescape(encodeURIComponent(manifestStr)));
+      
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = 'data:application/manifest+json;base64,' + manifestBase64;
+      document.head.appendChild(link);
+
+      // Check Standalone Mode Display
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+        document.getElementById('pwa-install-btn').classList.add('hidden');
+        document.getElementById('pwa-badge').classList.remove('hidden');
+        document.getElementById('pwa-badge').classList.add('flex');
+      }
+    }
+
+    // Audio Timer Synthesizer (Zero asset file load dependencies)
+    let audioContext = null;
+    let timerInterval = null;
+    let timerSecondsLeft = 0;
+
+    function triggerSoundBeep(frequency = 587.33, duration = 0.35) { // D5 crisp clear tone
+      try {
+        if (!audioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioContext.state === 'suspended') {
+          audioContext.resume();
+        }
+        const osc = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        osc.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(frequency, audioContext.currentTime);
+        
+        gainNode.gain.setValueAtTime(0.15, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+        
+        osc.start();
+        osc.stop(audioContext.currentTime + duration);
+      } catch (err) {
+        console.warn("Audio Context playback block bypassed: ", err);
+      }
+    }
+
+    // Initialize state mapping
+    function initApp() {
+      // Load stored app data
+      const stored = localStorage.getItem('ees_pwa_tracker_state_v1');
+      if (stored) {
+        try {
+          appState = JSON.parse(stored);
+        } catch (e) {
+          console.warn("Failed deserializing stored logs. Defaulting configuration.");
+        }
+      }
+
+      setupPWAManifest();
+      renderRMInputs();
+      updateUIRuntime();
+      lucide.createIcons();
+    }
+
+    // Save logs to Storage
+    function saveToStorage() {
+      localStorage.setItem('ees_pwa_tracker_state_v1', JSON.stringify(appState));
+    }
+
+    // Direct UI Renders for inputs
+    function renderRMInputs() {
+      const container = document.getElementById('rm-inputs-container');
+      container.innerHTML = '';
+      
+      Object.keys(EXERCISES_CONFIG).forEach(key => {
+        const item = EXERCISES_CONFIG[key];
+        const val = appState.user1RM[key] || item.default1RM;
+        
+        const row = document.createElement('div');
+        row.className = 'flex flex-col gap-1.5';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-300">
+            <span class="flex items-center gap-1.5">
+              ${item.name}
+              <button onclick="triggerFormGuide('${key}')" class="text-brand-500 hover:text-brand-600 transition-colors p-0.5" title="View form guidelines & tutorial">
+                <i data-lucide="book-open" class="w-3.5 h-3.5 inline"></i>
+              </button>
+            </span>
+            <div class="flex items-center gap-2">
+              <input type="number" id="rm-num-${key}" value="${val}" onchange="updateRMValues('${key}', this.value)" class="bg-slate-950 border border-slate-800 text-slate-100 font-mono text-center w-16 py-1 rounded-md text-xs font-bold focus:border-brand-500 focus:outline-none" />
+              <span class="text-[10px] text-slate-500 font-mono uppercase">lb</span>
+            </div>
+          </div>
+          <input type="range" min="45" max="600" step="5" value="${val}" oninput="updateRMValues('${key}', this.value)" class="w-full h-1 bg-slate-850 accent-brand-500 rounded-lg appearance-none cursor-pointer" />
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    // Dynamic 1RM updates
+    function updateRMValues(key, val) {
+      const numericVal = parseInt(val) || 45;
+      appState.user1RM[key] = numericVal;
+      
+      const numInput = document.getElementById(`rm-num-${key}`);
+      const rangeInput = numInput.parentElement.parentElement.nextElementSibling;
+      if (numInput) numInput.value = numericVal;
+      if (rangeInput) rangeInput.value = numericVal;
+      
+      saveToStorage();
+      updateUIRuntime();
+    }
+
+    // Auto progression switcher toggle
+    function toggleProgression() {
+      appState.autoProgressionEnabled = !appState.autoProgressionEnabled;
+      const toggle = document.getElementById('progression-toggle');
+      if (appState.autoProgressionEnabled) {
+        toggle.classList.remove('bg-slate-800', 'justify-start');
+        toggle.classList.add('bg-brand-500', 'justify-end');
+      } else {
+        toggle.classList.remove('bg-brand-500', 'justify-end');
+        toggle.classList.add('bg-slate-800', 'justify-start');
+      }
+      saveToStorage();
+      updateUIRuntime();
+    }
+
+    // Calculation Strategy for Even Easier Strength (40-day algorithm)
+    function calculateEESDayPrescription(day, exerciseKey) {
+      const base1RM = appState.user1RM[exerciseKey] || EXERCISES_CONFIG[exerciseKey].default1RM;
+      
+      // Calculate current 10-workout block
+      let blockFactor = 1.0;
+      const blockIndex = Math.floor((day - 1) / 10); // 0 to 3
+      if (appState.autoProgressionEnabled) {
+        // Dan John's standard progressive overload step of 2.5% increase per block
+        blockFactor += (blockIndex * 0.025);
+      }
+      const working1RM = base1RM * blockFactor;
+
+      // Determine day's programming schema inside the 10-workout block
+      const positionInBlock = (day - 1) % 10 + 1; // Range: 1 to 10
+      let repsLabel = "2 Sets x 5 Reps";
+      let weightPct = 0.60; // default moderate day
+      let customSets = null;
+
+      switch(positionInBlock) {
+        case 1: // Day 1: Moderate set check
+          repsLabel = "2 Sets x 5 Reps";
+          weightPct = 0.60;
+          break;
+        case 2: // Day 2: Slightly heavier sets
+          repsLabel = "2 Sets x 5 Reps (Slightly Heavier)";
+          weightPct = 0.65;
+          break;
+        case 3: // Day 3: Classic 5/3/2 Day
+          repsLabel = "5 / 3 / 2 Progressive Cycle";
+          // Custom split sets return
+          customSets = [
+            { reps: 5, pct: 0.60 },
+            { reps: 3, pct: 0.70 },
+            { reps: 2, pct: 0.80 }
+          ];
+          break;
+        case 4: // Day 4: Light day for recovery
+          repsLabel = "2 Sets x 5 Reps (Active Recovery)";
+          weightPct = 0.50;
+          break;
+        case 5: // Day 5: Focus on bar speed
+          repsLabel = "2 Sets x 5 Reps (Speed Practice)";
+          weightPct = 0.55;
+          break;
+        case 6: // Day 6: Moderate Day
+          repsLabel = "2 Sets x 5 Reps";
+          weightPct = 0.60;
+          break;
+        case 7: // Day 7: Heavy Set Double
+          repsLabel = "3 Sets x 3 Reps (Heavy)";
+          weightPct = 0.75;
+          break;
+        case 8: // Day 8: 5/3/2 Protocol
+          repsLabel = "5 / 3 / 2 Progressive Cycle";
+          customSets = [
+            { reps: 5, pct: 0.62 },
+            { reps: 3, pct: 0.72 },
+            { reps: 2, pct: 0.82 }
+          ];
+          break;
+        case 9: // Day 9: Deload Recovery
+          repsLabel = "2 Sets x 5 Reps (Light Recovery)";
+          weightPct = 0.50;
+          break;
+        case 10: // Day 10: Heavy Single/Test Day or High rep consolidation
+          repsLabel = "1 Set x 10 Reps (Tonic Test)";
+          weightPct = 0.58;
+          break;
+      }
+
+      // Convert target weights rounding to nearest barbell-friendly 2.5 increment
+      const roundToBarbell = (wt) => Math.round(wt / 2.5) * 2.5;
+
+      if (customSets) {
+        const setsResult = customSets.map(s => {
+          return `${s.reps} reps @ ${roundToBarbell(working1RM * s.pct)} lb`;
+        }).join(" | ");
+        
+        // Return baseline targets pointing to final peak set for the plate loading visualizer
+        return {
+          label: repsLabel,
+          displayPrescription: setsResult,
+          targetBaseWeight: roundToBarbell(working1RM * customSets[customSets.length - 1].pct)
+        };
+      } else {
+        const targetWt = roundToBarbell(working1RM * weightPct);
+        return {
+          label: repsLabel,
+          displayPrescription: `${repsLabel} @ ${targetWt} lb`,
+          targetBaseWeight: targetWt
+        };
+      }
+    }
+
+    // Primary UI Render update
+    function updateUIRuntime() {
+      const activeDay = appState.activeDay;
+      
+      // Update basic Day texts
+      document.getElementById('completed-fraction').innerText = `Day ${activeDay} of 40`;
+      document.getElementById('day-range').value = activeDay;
+
+      // Update Blocks UI
+      const blockIndex = Math.floor((activeDay - 1) / 10) + 1;
+      const blockStart = (blockIndex - 1) * 10 + 1;
+      const blockEnd = blockIndex * 10;
+      document.getElementById('block-label').innerText = `Block ${blockIndex} of 4 (${appState.autoProgressionEnabled ? 'Overload Active' : 'Base Load'})`;
+      document.getElementById('block-desc').innerText = `Days ${blockStart} - ${blockEnd}`;
+
+      // Set titles
+      const blockPosition = (activeDay - 1) % 10 + 1;
+      let daySchemaDesc = "Standard Moderate practice";
+      if (blockPosition === 3 || blockPosition === 8) daySchemaDesc = "Classic 5/3/2 heavy-scale practice";
+      if (blockPosition === 7) daySchemaDesc = "Heavy strength accumulation";
+      if (blockPosition === 10) daySchemaDesc = "1x10 Tonic high-volume test";
+      if (blockPosition === 4 || blockPosition === 9) daySchemaDesc = "Passive/Active tactical recovery deload";
+
+      document.getElementById('today-title').innerText = `Workout Day ${activeDay}`;
+      document.getElementById('today-scheme').innerText = `Set Strategy: ${daySchemaDesc}`;
+
+      // Populate Lift Checklist dynamically
+      const checklistContainer = document.getElementById('lift-checklist');
+      checklistContainer.innerHTML = '';
+
+      const dayLogKey = `day-${activeDay}`;
+      if (!appState.checklistLogs[dayLogKey]) {
+        appState.checklistLogs[dayLogKey] = { ohp: false, row: false, deadlift: false, squat: false, carry: false };
+      }
+
+      Object.keys(EXERCISES_CONFIG).forEach(key => {
+        const item = EXERCISES_CONFIG[key];
+        const data = calculateEESDayPrescription(activeDay, key);
+        const checked = appState.checklistLogs[dayLogKey][key] || false;
+
+        const row = document.createElement('div');
+        row.className = `flex flex-col md:flex-row items-start md:items-center justify-between p-3.5 rounded-xl border transition-all ${
+          checked 
+            ? 'bg-emerald-950/20 border-emerald-500/20 text-emerald-400' 
+            : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-100'
+        }`;
+        
+        row.innerHTML = `
+          <div class="flex items-center gap-3 w-full md:w-auto mb-2 md:mb-0">
+            <!-- Customized check state design -->
+            <button onclick="toggleCheck('${key}')" class="w-6 h-6 rounded-md border flex items-center justify-center transition-all ${
+              checked 
+                ? 'bg-emerald-500 border-emerald-500 text-slate-950' 
+                : 'border-slate-700 bg-slate-950 hover:border-brand-500 text-transparent'
+            }">
+              <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+            </button>
+            <div class="flex-1">
+              <span class="font-bold text-sm tracking-tight flex items-center gap-1">
+                ${item.name}
+                <button onclick="triggerFormGuide('${key}')" class="text-slate-500 hover:text-brand-500 transition-colors">
+                  <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                </button>
+              </span>
+              <p class="text-[11px] leading-tight mt-0.5 ${checked ? 'text-emerald-500/70' : 'text-slate-400'}">${data.displayPrescription}</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 self-end md:self-center">
+            <!-- Plate loader hook link -->
+            <button onclick="visualizeTargetWeight(${data.targetBaseWeight})" class="text-[10px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 px-2.5 py-1.5 rounded-lg flex items-center gap-1 font-mono transition-all">
+              <i data-lucide="layers" class="w-3.5 h-3.5 text-brand-500"></i>
+              <span>Load: ${data.targetBaseWeight} lb</span>
+            </button>
+          </div>
+        `;
+        checklistContainer.appendChild(row);
+      });
+
+      // Update Plate visualizer default to the first unchecked element, or OHP by default
+      const activeUnchecked = Object.keys(EXERCISES_CONFIG).find(key => !appState.checklistLogs[dayLogKey][key]);
+      const initialVisualizerKey = activeUnchecked || 'ohp';
+      const initialVisualizerData = calculateEESDayPrescription(activeDay, initialVisualizerKey);
+      visualizeTargetWeight(initialVisualizerData.targetBaseWeight);
+
+      // Re-trigger icon updates
+      lucide.createIcons();
+    }
+
+    // Toggle Checklist items
+    function toggleCheck(key) {
+      const dayLogKey = `day-${appState.activeDay}`;
+      appState.checklistLogs[dayLogKey][key] = !appState.checklistLogs[dayLogKey][key];
+      
+      // Micro audio feedback for clicking/completing checks
+      if (appState.checklistLogs[dayLogKey][key]) {
+        triggerSoundBeep(880, 0.1); // High pitch success tick
+      } else {
+        triggerSoundBeep(440, 0.1);
+      }
+      
+      saveToStorage();
+      updateUIRuntime();
+    }
+
+    // Navigation triggers
+    function navigateDay(offset) {
+      let target = appState.activeDay + offset;
+      if (target < 1) target = 1;
+      if (target > 40) target = 40;
+      
+      appState.activeDay = target;
+      saveToStorage();
+      updateUIRuntime();
+    }
+
+    function onDaySliderChange(val) {
+      appState.activeDay = parseInt(val) || 1;
+      saveToStorage();
+      updateUIRuntime();
+    }
+
+    // Double-tap safely engineered hard resets
+    function toggleResetModal(show) {
+      const modal = document.getElementById('reset-modal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    }
+
+    function handleHardReset() {
+      // Clear data and state restore
+      appState = {
+        user1RM: { ohp: 135, row: 165, deadlift: 315, squat: 185, carry: 225 },
+        activeDay: 1,
+        checklistLogs: {},
+        autoProgressionEnabled: true
+      };
+      saveToStorage();
+      toggleResetModal(false);
+      renderRMInputs();
+      updateUIRuntime();
+      triggerSoundBeep(330, 0.5); // Feedback tone
+    }
+
+    // Sound alert timers
+    function startTimer(seconds) {
+      stopTimer();
+      timerSecondsLeft = seconds;
+      updateTimerUI();
+      
+      document.getElementById('timer-control-btn').classList.remove('hidden');
+      triggerSoundBeep(659.25, 0.1); // Start chime (E5)
+
+      timerInterval = setInterval(() => {
+        timerSecondsLeft--;
+        updateTimerUI();
+
+        if (timerSecondsLeft <= 0) {
+          stopTimer();
+          // Complex finished sound signal
+          triggerSoundBeep(880, 0.2);
+          setTimeout(() => triggerSoundBeep(1109.73, 0.4), 180); // Success arpeggio A5 -> C#6
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      document.getElementById('timer-control-btn').classList.add('hidden');
+      document.getElementById('timer-display').innerText = "00:00";
+    }
+
+    function updateTimerUI() {
+      const minutes = Math.floor(timerSecondsLeft / 60);
+      const seconds = timerSecondsLeft % 60;
+      const text = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      document.getElementById('timer-display').innerText = text;
+    }
+
+    // Dynamic Plate Calculation (US Imperial lb Standards)
+    function visualizeTargetWeight(targetWeight) {
+      const label = document.getElementById('plate-target-label');
+      label.innerText = `Visual: ${targetWeight} lb`;
+
+      const sleeve = document.getElementById('bar-sleeve');
+      sleeve.innerHTML = ''; // Clear previous setup
+
+      // Weight to fit on one side of a standard 45lb bar
+      const netSideWeight = (targetWeight - 45) / 2;
+      
+      if (netSideWeight <= 0) {
+        sleeve.innerHTML = `<span class="text-[9px] text-slate-500 italic ml-2">Empty Barbell Sleeve</span>`;
+        return;
+      }
+
+      // Plate sizes and their color/visual classes
+      const plateTypes = [
+        { lbs: 45, colorClass: 'bg-red-600 border-red-500', widthPx: 'w-6.5', heightPct: 'h-full' },
+        { lbs: 35, colorClass: 'bg-blue-600 border-blue-500', widthPx: 'w-5.5', heightPct: 'h-5/6' },
+        { lbs: 25, colorClass: 'bg-yellow-600 border-yellow-500', widthPx: 'w-5', heightPct: 'h-4/5' },
+        { lbs: 10, colorClass: 'bg-green-600 border-green-500', widthPx: 'w-3.5', heightPct: 'h-3/4' },
+        { lbs: 5, colorClass: 'bg-slate-400 border-slate-300', widthPx: 'w-2.5', heightPct: 'h-2/3' },
+        { lbs: 2.5, colorClass: 'bg-slate-300 border-slate-100', widthPx: 'w-1.5', heightPct: 'h-1/2' }
+      ];
+
+      let remainder = netSideWeight;
+      const loadedPlates = [];
+
+      // Greedy distribution
+      plateTypes.forEach(plate => {
+        while (remainder >= plate.lbs) {
+          loadedPlates.push(plate);
+          remainder -= plate.lbs;
+        }
+      });
+
+      // Render the plate sequence on the sleeve
+      loadedPlates.forEach(plate => {
+        const div = document.createElement('div');
+        div.className = `${plate.widthPx} ${plate.heightPct} ${plate.colorClass} border rounded shadow-md relative group flex items-center justify-center font-black font-mono text-[8px] text-slate-950 transition-all hover:scale-105`;
+        div.title = `${plate.lbs} lb Plate`;
+        div.innerHTML = `<span class="opacity-0 group-hover:opacity-100 transition-opacity absolute pointer-events-none">${plate.lbs}</span>`;
+        sleeve.appendChild(div);
+      });
+    }
+
+    // Modal Control & Infographics Renderer
+    function toggleFormModal(show) {
+      const modal = document.getElementById('form-guide-modal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    }
+
+    function togglePwaModal(show) {
+      const modal = document.getElementById('pwa-modal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    }
+
+    function triggerFormGuide(key) {
+      const config = EXERCISES_CONFIG[key];
+      if (!config) return;
+
+      document.getElementById('guide-modal-title').innerText = `${config.name} Form Guide`;
+      
+      const body = document.getElementById('guide-modal-body');
+      body.innerHTML = `
+        <!-- High-fidelity Vector Infographic -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex justify-center items-center relative overflow-hidden">
+          <svg viewBox="0 0 140 140" class="w-40 h-40 text-slate-300">
+            ${config.svgPath}
+          </svg>
+          <span class="absolute bottom-2 right-2 text-[9px] font-mono text-slate-600">Skeletal Vector Infographic</span>
+        </div>
+
+        <!-- Custom Coaching Keys -->
+        <div>
+          <h4 class="text-xs font-bold text-brand-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            Coaching Cues & Setup
+          </h4>
+          <ul class="space-y-1.5 text-xs text-slate-300">
+            ${config.cues.map(c => `<li class="flex items-start gap-1.5"><span class="text-brand-500">•</span> ${c}</li>`).join('')}
+          </ul>
+        </div>
+
+        <!-- Pop-up Safety Actionable Video Links -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+          <span class="text-xs font-semibold block text-slate-200">Watch Video Guide</span>
+          <p class="text-[11px] text-slate-400">
+            Access verified elite coaching cues. The links below contain direct fallback options if pop-ups are blocked.
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="handleExternalRedirect('${config.youtube}')" class="bg-brand-500 hover:bg-brand-600 text-slate-950 py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              Open Video
+            </button>
+            <button onclick="handleCopyFallback('${config.youtube}', this)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy Link</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      toggleFormModal(true);
+      lucide.createIcons();
+    }
+
+    // Clean redirection helpers passing iframe/sandboxing guidelines
+    function handleExternalRedirect(url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function handleCopyFallback(text, button) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        const span = button.querySelector('span');
+        const origText = span.innerText;
+        span.innerText = "Copied!";
+        button.classList.add('text-emerald-400', 'bg-emerald-950/20');
+        setTimeout(() => {
+          span.innerText = origText;
+          button.classList.remove('text-emerald-400', 'bg-emerald-950/20');
+        }, 1500);
+      } catch (err) {
+        console.error("Copy execution failed: ", err);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Run Initialization
+    window.addEventListener('load', () => {
+      initApp();
+    });
+  </script>
+</body>
+</html>
