@@ -1056,9 +1056,18 @@
       document.body.removeChild(textarea);
     }
 
+    // Register Service Worker (enables offline launch + PWA installability)
+    function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker
+        .register('./sw.js') // scope defaults to this SW's directory (the Pages subpath root)
+        .catch((err) => console.warn('Service Worker registration failed:', err));
+    }
+
     // Run Initialization
     window.addEventListener('load', () => {
       initApp();
+      registerServiceWorker();
     });
   </script>
 </body>
